@@ -1742,7 +1742,7 @@
   }
   function midiConnect(sysex){
     if (!navigator.requestMIDIAccess){
-      var msg = "<span class='err'>Web MIDI в этом браузере нет.</span> Откройте страницу в Chrome или Edge на компьютере, подключите Biotron/TouchMe по USB. В Safari Web MIDI не поддерживается, в Firefox доступ может быть ограничен.";
+      var msg = "<span class='err'>Web MIDI в этом браузере нет.</span> Safari (Mac, iPhone, iPad) Web MIDI не поддерживает. Откройте страницу в Chrome или Edge на компьютере или в бесплатном приложении <a href=\"https://apps.apple.com/app/midiweb-browser/id6757226617\" target=\"_blank\" rel=\"noopener\">MIDIWeb Browser</a> (iPhone, iPad, Mac) и подключите Biotron/TouchMe по USB. В Firefox доступ может быть ограничен. Звук на экране работает в любом браузере.";
       if (sysex) $("sysexStatus").innerHTML = msg; else midiStatus(msg);
       return Promise.resolve(false);
     }
