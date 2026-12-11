@@ -1085,6 +1085,42 @@
     }
     lp.connect(out);
   }
+  /* СВЕТ = челеста: стеклянные колокольчики на верхних тонах аккорда.
+     Чем светлее — тем чаще и громче; тень руки на датчике (резкая смена
+     света) сразу даёт звон. Растение этот инструмент не трогает. */
+  var bellTimer=null, bellLastLight=null;
+  function celestaBell(strength){
+    if (!AC || S.muted || !S.running) return;
+    var ns=currentChord().slice(1), lf=S.light/127;
+    var m = ns[Math.floor(Math.random()*ns.length)] + 36 + (lf>0.6 && Math.random()<0.4 ? 12 : 0);
+    var t=AC.currentTime+0.01, f=mtof(m), amp=(0.006+lf*0.018)*(strength||1);
+    var out=AC.createGain(); out.gain.setValueAtTime(0.0001,t);
+    out.gain.exponentialRampToValueAtTime(Math.max(amp,0.0002), t+0.006);
+    out.gain.exponentialRampToValueAtTime(0.0001, t+1.6+lf*1.4);
+    [[1,1],[2.76,0.28],[5.4,0.09]].forEach(function(p){
+      var o=AC.createOscillator(); o.type="sine"; o.frequency.value=f*p[0];
+      var g=AC.createGain(); g.gain.value=p[1]; o.connect(g); g.connect(out);
+      o.start(t); o.stop(t+3.2);
+    });
+    out.connect(master);
+    var sd=AC.createGain(); sd.gain.value=0.8; out.connect(sd); sd.connect(verb);
+    setTimeout(function(){ try{ out.disconnect(); sd.disconnect(); }catch(e){} }, 3600);
+  }
+  function scheduleBells(){
+    if (bellTimer) clearTimeout(bellTimer);
+    var lf=S.light/127;
+    bellTimer=setTimeout(function(){
+      if (S.running && Math.random() < 0.15 + lf*0.8) celestaBell(1);
+      if (S.running) scheduleBells();
+    }, 600 + (1-lf)*4200 + Math.random()*900);
+  }
+  function lightChanged(v){
+    var now=performance.now();
+    if (bellLastLight!==null && Math.abs(v-bellLastLight) > 6 && now-(lightChanged.at||0) > 280){
+      lightChanged.at=now; celestaBell(1.4);
+    }
+    bellLastLight=v;
+  }
   function scheduleBirds(){
     if (birdTimer) clearTimeout(birdTimer);
     birdTimer = setTimeout(function(){
@@ -1200,6 +1236,7 @@
         var v=clamp((d.light-RAW.lightMin)/span,0,1)*127;
         RAW.lightS = RAW.lightS===null ? v : RAW.lightS + (v-RAW.lightS)*0.25;
         if (Math.abs(RAW.lightS - S.light) >= 1) setLight(RAW.lightS);
+        lightChanged(RAW.lightS);
       }
       if (d.src==="raw" && d.buttons) rawButtons(d.buttons);
       if (RAW.frames % 10 === 1){
@@ -1236,11 +1273,11 @@
     if (!AC) return;
     ENG.setPiece(S.piece);
     nextTickTime = AC.currentTime + 0.08;
-    scheduleBirds();
+    scheduleBirds(); scheduleBells();
     if (schedTimer) clearInterval(schedTimer);
     schedTimer = setInterval(schedulerTick, 25);
   }
-  function stopMusic(){ if (schedTimer){ clearInterval(schedTimer); schedTimer=null; } stopBirds(); }
+  function stopMusic(){ if (schedTimer){ clearInterval(schedTimer); schedTimer=null; } stopBirds(); if (bellTimer){ clearTimeout(bellTimer); bellTimer=null; } }
 
   /* ================= Датчик: синтетическая частота ================= */
   var TRUE_BASE = 186;
@@ -1316,7 +1353,8 @@
     var devC = (live && !RAW.live()) ? clamp(Math.abs(M.cc90-63)/63,0,1) : CAL.feed(S.freq);
     var touchNow = S.pressed || (RAW.live() && (CAL.rel>0.04 || devC>0.97));
     var mc = MAP.update(dt, devC, S.light/127, touchNow);
-    S.devC = devC; S.mix = mc.mix; S.energy = mc.energy; S.evolve = mc.evolve;
+    S.devC = devC; S.mix = mc.mix;
+    if (RAW.live()) S.counter = Math.round(devC*8); S.energy = mc.energy; S.evolve = mc.evolve;
 
     // Нота растения при пересечении порога (MIDI канал 2)
     if (S.running && !S.calibrating && S.counter!==prev && S.counter>0 && !RAW.live() && !(typeof midiLive==="function" && midiLive())){
@@ -1331,24 +1369,32 @@
 
     // Непрерывный голос растения
     if (AC && plantGain){
+      // РАСТЕНИЕ = терменвокс. Высота непрерывная (без ступенек MIDI-нот):
+      // отклонение 0..1 ведёт голос на две октавы вверх от тоники аккорда,
+      // ближайший тон аккорда слегка «притягивает», чтобы не фальшивить.
       var chord2 = currentChord(), ns=chord2.slice(1);
-      var stepNote = ns[clamp(S.counter,0,7)%ns.length] + 24;
-      var f = mtof(stepNote);
-      plantOsc.frequency.setTargetAtTime(f, AC.currentTime, 0.09);
-      if (S._plantOsc2) S._plantOsc2.frequency.setTargetAtTime(f*2, AC.currentTime, 0.09);
+      var pd = RAW.live() ? (S.devC||0) : Math.max(S.proxSmooth, S.devC||0);
+      S.plantDevS = (S.plantDevS||0) + (pd-(S.plantDevS||0))*0.35;
+      var raw = ns[0] + 12 + S.plantDevS*24, near = raw, best = 99;
+      for (var oc=0; oc<4; oc++) for (var ni=0; ni<ns.length; ni++){
+        var cand = ns[ni] + 12*oc; if (Math.abs(cand-raw) < best){ best=Math.abs(cand-raw); near=cand; }
+      }
+      var f = mtof(raw + (near-raw)*0.6);
+      plantOsc.frequency.setTargetAtTime(f, AC.currentTime, 0.12);
+      if (S._plantOsc2) S._plantOsc2.frequency.setTargetAtTime(f*2, AC.currentTime, 0.12);
       var g = (S.running && S.hearPlant && !S.muted)
-        ? Math.pow(S.proxSmooth,2)*0.028 + (S.pressed?0.018:0) : 0;
+        ? (S.plantDevS>0.04 ? 0.006 + Math.pow(S.plantDevS,1.3)*0.034 : 0) + (S.pressed?0.012:0) : 0;
       plantGain.gain.setTargetAtTime(g, AC.currentTime, 0.12);
-      // Фильтр растения и общая яркость дышат от activity и света, не прыгают
-      plantFilter.frequency.setTargetAtTime(650 + S.activity*1700 + (S.light/127)*650, AC.currentTime, 0.35);
+      // Тембр терменвокса — только от растения (свет звучит своим инструментом)
+      plantFilter.frequency.setTargetAtTime(600 + S.plantDevS*2600, AC.currentTime, 0.2);
       if (S.running && !S.calibrating) applyLightAndMood();
       // Фон: лента и птицы только при игре; шуршание дышит от растения и света
       if (ambBus){
         ambBus.gain.setTargetAtTime((S.running && S.ambience && !S.muted)?1:0, AC.currentTime, 0.9);
         var rustleT = (S.running && S.ambience && !S.muted)
-          ? (0.0016 + S.activity*0.0085 + S.touch*0.003)*(0.55+0.45*(S.light/127)) : 0;
+          ? (0.0016 + S.activity*0.0085 + S.touch*0.003) : 0;
         rustleGain.gain.setTargetAtTime(rustleT, AC.currentTime, 0.55);
-        rustleFilter.frequency.setTargetAtTime(1050 + S.activity*850 + S.light*3.2, AC.currentTime, 0.6);
+        rustleFilter.frequency.setTargetAtTime(1050 + S.activity*1300, AC.currentTime, 0.6);
       }
     }
     if (typeof midiTickCC==="function") midiTickCC();
