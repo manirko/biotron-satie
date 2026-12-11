@@ -138,6 +138,15 @@ test("calibrator recovers when calibrated during a touch", () => {
   assert(Math.abs(c.baseline - 187) < 3, "baseline " + c.baseline);
   assert(dev < 0.05, "dev " + dev);
 });
+test("measured range: steps 2..6 of the range session land on 0.1..1.0", () => {
+  const c = new Calibrator();
+  for (let i = 0; i < 30; i++) c.feed(175450 + (i % 2) * 10);
+  const got = [170, 1880, 7900, 26920, 35820].map(d => { let v; for (let i = 0; i < 3; i++) v = c.feed(175450 - d); return v; });
+  const want = [0.1, 0.325, 0.55, 0.775, 1.0];
+  got.forEach((v, i) => assert(Math.abs(v - want[i]) < 0.03, "step " + (i + 2) + ": " + v.toFixed(3)));
+  assert.strictEqual(c.feed(175450 - 114640), 1);         // electrode grip saturates
+  let rest; for (let i = 0; i < 5; i++) rest = c.feed(175450); assert(rest === 0, "rest " + rest);
+});
 console.log(`\n${passed} passed, ${failed} failed`);
 console.log("timeline (s: layer/mix/evolve/variation):");
 for (let t = 0; t < 160; t += 10) {

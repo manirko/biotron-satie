@@ -1289,8 +1289,11 @@
         rec.sort(function(a,b){ return a-b; });
         var med=rec[rec.length>>1], span=Math.max(150, hi-lo);
         RAW.lightMin=lo; RAW.lightMax=hi; RAW.lightMed=med; RAW.lightRaw=d.light;
-        var bright=clamp((hi-d.light)/span,0,1);
-        if (hi-lo < 150) bright=clamp(0.5+(med-d.light)/300,0,1);
+        // Яркость — по замеренному диапазону (сеанс 11.12): фонарик телефона
+        // p5 = 624, ладонь на датчике p95 = 3477; окно расширяет его, если
+        // встретится ещё темнее/ярче. Отклонение (lightDelta) — по окну 60 с.
+        var LMIN=Math.min(624,lo), LMAX=Math.max(3477,hi);
+        var bright=clamp((LMAX-d.light)/(LMAX-LMIN),0,1);
         RAW.bright = bright;
         RAW.lightDelta = clamp(Math.abs(d.light-med)/span,0,1);
         var v=bright*127;

@@ -39,6 +39,7 @@
   function Calibrator(opts) {
     opts = opts || {};
     this.samplesNeeded = opts.samples || 30;   // 3 s at 10 Hz
+    this.range = opts.range === undefined ? PLANT_RANGE : opts.range;
     this.reset();
   }
   Calibrator.prototype.reset = function () {
@@ -71,6 +72,18 @@
     // soft-saturating scale (same curve in C): a hand nearby is ~3..12× the
     // noise (0.27..0.6), a touch ~40× and more (> 0.83)
     var x = excess / this.noise;
+    // Measured range (range session 11.12, plant-stream raw counts): knots of
+    // |freq − baseline| / baseline for floor, 20 cm, 5 cm, one finger, palm,
+    // pinch → 0, 0.1, 0.325, 0.55, 0.775, 1.0 (log-interpolated). Electrode
+    // grip (~0.65) saturates at 1.0. Used only for raw counts (baseline >
+    // 20 000); the Hz serial log keeps the adaptive curve below.
+    if (this.range && this.baseline > 20000) {
+      var dev0 = rangeDev(this.range, d / this.baseline, (2.5 * this.noise) / this.baseline);
+      this.rel = d / this.baseline;
+      this._drift(f, d);
+      this.dev = dev0;
+      return dev0;
+    }
     // Adaptive range (log curve): `span` is the largest recent excess in
     // noise units (floor 40, decays back over ~60 s), so a touch hits 1.0 and
     // an approaching hand still spreads over 0.2..0.8 whatever the units
@@ -80,6 +93,11 @@
     else this.span = Math.max(40, this.span - (this.span - 40) * 0.0017);
     var dev = Math.min(1, Math.log(1 + x / 3) / Math.log(1 + this.span / 3));
     this.rel = d / this.baseline;
+    this._drift(f, d);
+    this.dev = dev;
+    return dev;
+  };
+  Calibrator.prototype._drift = function (f, d) {
     // Baseline drift: only while the plant is calm for > 5 s, ~20 s time constant
     if (d < 2.5 * this.noise) {
       this.calm++;
@@ -96,9 +114,26 @@
       else this.stable = 0;
       if (this.stable > 300) { this.baseline = wm; this.stable = 0; }
     }
-    this.dev = dev;
-    return dev;
   };
+  // Defaults from the range session 11.12 (~/ProjectData/biotron-satie/
+  // range-session-2026-12-11.csv, baseline 175 450): medians of
+  // |Δfreq| 170 / 1 880 / 7 900 / 26 920, ceiling = p95 of the pinch 36 190.
+  var PLANT_RANGE = { rel: [0.00097, 0.0107, 0.0450, 0.1534, 0.2063],
+                      dev: [0.1, 0.325, 0.55, 0.775, 1.0] };
+  function rangeDev(r, rel, floorRel) {
+    if (rel <= floorRel) return 0;
+    var lx = Math.log(rel), k = r.rel, v = r.dev;
+    if (rel >= k[k.length - 1]) return 1;
+    if (rel <= k[0]) {   // floor → first knot, log-linear from 0
+      var lf = Math.log(Math.max(floorRel, 1e-6));
+      return v[0] * Math.max(0, (lx - lf) / (Math.log(k[0]) - lf));
+    }
+    for (var i = 1; i < k.length; i++) if (rel <= k[i]) {
+      var a = Math.log(k[i - 1]), b = Math.log(k[i]);
+      return v[i - 1] + (v[i] - v[i - 1]) * (lx - a) / (b - a);
+    }
+    return 1;
+  }
 
   /* ---------------- Mapper ---------------- */
   function Mapper() { this.reset(); }
@@ -277,6 +312,6 @@
     return 60000 / (this.piece.tempo * (tempoMul || 1)) / this.tpq;
   };
 
-  return { Calibrator: Calibrator, Mapper: Mapper, Engine: Engine, hash32: hash32,
+  return { PLANT_RANGE: PLANT_RANGE, Calibrator: Calibrator, Mapper: Mapper, Engine: Engine, hash32: hash32,
            LAYER_UP: LAYER_UP, LAYER_DOWN: LAYER_DOWN };
 });
