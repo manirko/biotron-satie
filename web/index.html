@@ -489,9 +489,9 @@
         <div class="mod-head"><span class="mod-num">05</span><span class="mod-title">Кнопки Biotron</span>
           <span class="mod-note">ёмкостные · 300 мс</span></div>
         <div class="devbtns">
-          <button id="btnFinger">finger<small>следующая пьеса</small></button>
-          <button id="btnTop" aria-pressed="false">top<small>mute (в пресетах выключена)</small></button>
-          <button id="btnBottom">bottom<small>следующее настроение</small></button>
+          <button id="btnTop" aria-pressed="false">верхняя<small>звук вкл/выкл</small></button>
+          <button id="btnBottom">средняя<small>следующее настроение</small></button>
+          <button id="btnFinger">нижняя (палец)<small>следующая пьеса</small></button>
         </div>
         <div class="btnlast" id="btnLast" aria-live="polite">Нажмите кнопку на приборе — она подсветится здесь.</div>
         <div class="btnrow">
@@ -527,9 +527,9 @@
       <div class="row"><h3><span class="n">7.8</span>Почему пороги фибоначчи</h3>
         <p>Пороги растут как <code>0.8, 1.6, 2.6, 4.2, 6.8, 11, 17.8, 28.8</code> × шум калибровки. Логарифмическая шкала без логарифма: малое изменение у baseline уже даёт ноту, сильное касание не уносит счётчик в бесконечность.</p></div>
       <div class="row"><h3><span class="n">7.9</span>Три кнопки, а не две</h3>
-        <ul><li><code>finger</code> — листает пресеты;</li>
-        <li><code>top</code> — mute, но во всех заводских пресетах выключена;</li>
-        <li><code>bottom</code> — свободна под настроение или пьесу.</li></ul>
+        <ul><li>нижняя, с пальцем (<code>finger</code>) — листает пресеты;</li>
+        <li>верхняя (<code>top</code>) — mute, но во всех заводских пресетах выключена;</li>
+        <li>средняя (в прошивке <code>bottom</code>) — свободна под настроение или пьесу.</li></ul>
         <p>Антидребезг ~<strong>300 мс</strong>: двойные нажатия закладывать нельзя.</p></div>
       <div class="row warn"><h3><span class="n">7.10</span>Осторожно с MIDI-входом</h3>
         <p><code>CC90</code> шлётся без обрезки диапазона и может обернуться через 0–127. Входящий CC пишет настройки во flash <strong>на каждое сообщение</strong> — живой автоматизацией из DAW пользоваться нельзя. Biotron — источник MIDI, не приёмник непрерывного управления.</p></div>
@@ -1236,7 +1236,7 @@
     var what = i===0 ? ("следующая пьеса → <b>"+PIECES[S.piece].name+"</b>")
              : i===1 ? ("настроение → <b>"+(MOODS[S.mood].name||S.mood)+"</b>")
              : ("mute → <b>"+(S.muted?"звук выключен":"звук включён")+"</b>");
-    var el=$("btnLast"); if (el) el.innerHTML=["finger","bottom","top"][i]+" ("+where+"): "+what+
+    var el=$("btnLast"); if (el) el.innerHTML=["нижняя (палец)","средняя","верхняя"][i]+" ("+where+"): "+what+
       " · "+new Date().toLocaleTimeString("ru-RU");
   }
   function rawButtons(vals, digital){
@@ -1247,7 +1247,8 @@
       if (digital){
         // plant-stream: прошивка уже решила «нажато» (бит в байте pads, мост
         // шлёт 0/1) — берём как есть; адаптивный порог +40 съедал единицу.
-        // Замер 11.12: бит 1 = палец, бит 2 = нижняя, бит 4 = верхняя.
+        // Корпус (Андрей 11.12): бит 1 = нижняя с пальцем, бит 2 = средняя
+        // (в прошивке BUTTON_BOTTOM), бит 4 = верхняя.
         pressed = v>0;
       } else {
       if (RAW.btnBase[i]===null) RAW.btnBase[i]=v;
@@ -1554,7 +1555,7 @@
     if (psl){
       if (!S.plantManual) psl.value=Math.round((S.devC||0)*100);
       $("plantVal").textContent=(S.plantManual?"рука · ":"")+((S.devC||0).toFixed(2));
-      $("plantRaw").textContent = RAW.live() ? ("freq "+RAW.freq+(S.plantManual?" · ручное значение, датчик вернётся через 3 с":" · живой датчик"))
+      $("plantRaw").textContent = RAW.live() ? ("freq "+RAW.freq+(CAL.baseline?" · Δ "+Math.round(RAW.freq-CAL.baseline):"")+(S.plantManual?" · ручное значение, датчик вернётся через 3 с":" · живой датчик"))
                                             : "без прибора — ручной ввод";
     }
     {
