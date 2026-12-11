@@ -1247,8 +1247,7 @@
       if (digital){
         // plant-stream: прошивка уже решила «нажато» (бит в байте pads, мост
         // шлёт 0/1) — берём как есть; адаптивный порог +40 съедал единицу.
-        // Замер 11.12: бит 1 = нижняя, бит 2 = палец, бит 4 = верхняя, поэтому
-        // на входе [0] и [1] переставлены под порядок палец/нижняя/верхняя.
+        // Замер 11.12: бит 1 = палец, бит 2 = нижняя, бит 4 = верхняя.
         pressed = v>0;
       } else {
       if (RAW.btnBase[i]===null) RAW.btnBase[i]=v;
@@ -1308,7 +1307,7 @@
         RAW.lightS = RAW.lightS===null ? v : RAW.lightS + (v-RAW.lightS)*0.25;
         if (Math.abs(RAW.lightS - S.light) >= 1) setLight(RAW.lightS);
       }
-      if (d.src==="raw" && d.buttons) rawButtons(d.via==="stream" ? [d.buttons[1],d.buttons[0],d.buttons[2]] : d.buttons, d.via==="stream");
+      if (d.src==="raw" && d.buttons) rawButtons(d.buttons, d.via==="stream");
       if (RAW.frames % 10 === 1){
         rawStatus("<b>Растение на связи — непрерывный сигнал.</b> Частота "+d.freq+
           (CAL.ready()?(" · baseline "+CAL.baseline.toFixed(0)+" · шум ±"+CAL.noise.toFixed(1)+" · отклонение "+(S.devC||0).toFixed(2)):" · калибровка: не трогайте растение 3 с")+
