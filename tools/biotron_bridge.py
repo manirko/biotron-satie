@@ -146,7 +146,10 @@ def midi_relay_loop():
             pass
         finally:
             for port in ports:
-                port.close()
+                try:
+                    port.close()
+                except Exception:
+                    pass
         status["midi_in"] = None
         status["stream"] = False
         time.sleep(1)
