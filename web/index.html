@@ -1239,15 +1239,23 @@
     var el=$("btnLast"); if (el) el.innerHTML=["finger","bottom","top"][i]+" ("+where+"): "+what+
       " · "+new Date().toLocaleTimeString("ru-RU");
   }
-  function rawButtons(vals){
+  function rawButtons(vals, digital){
     var acts=[function(){ changePiece(S.piece+1); }, function(){ setMood((S.mood+1)%MOODS.length); },
               function(){ setMuted(!S.muted); }];
     for (var i=0;i<3;i++){
-      var v=+vals[i]||0;
+      var v=+vals[i]||0, pressed;
+      if (digital){
+        // plant-stream: прошивка уже решила «нажато» (бит в байте pads, мост
+        // шлёт 0/1) — берём как есть; адаптивный порог +40 съедал единицу.
+        // Замер 11.12: бит 1 = нижняя, бит 2 = палец, бит 4 = верхняя, поэтому
+        // на входе [0] и [1] переставлены под порядок палец/нижняя/верхняя.
+        pressed = v>0;
+      } else {
       if (RAW.btnBase[i]===null) RAW.btnBase[i]=v;
       // базовая линия ёмкости медленно ползёт вниз к минимуму и чуть вверх
       RAW.btnBase[i] = v < RAW.btnBase[i] ? v : RAW.btnBase[i] + (v-RAW.btnBase[i])*0.002;
-      var pressed = v > RAW.btnBase[i]*1.8 + 40;
+      pressed = v > RAW.btnBase[i]*1.8 + 40;
+      }
       devBtnTouch(i, pressed);
       RAW.btnHits[i] = pressed ? RAW.btnHits[i]+1 : 0;
       var now=performance.now();
@@ -1300,7 +1308,7 @@
         RAW.lightS = RAW.lightS===null ? v : RAW.lightS + (v-RAW.lightS)*0.25;
         if (Math.abs(RAW.lightS - S.light) >= 1) setLight(RAW.lightS);
       }
-      if (d.src==="raw" && d.buttons) rawButtons(d.buttons);
+      if (d.src==="raw" && d.buttons) rawButtons(d.via==="stream" ? [d.buttons[1],d.buttons[0],d.buttons[2]] : d.buttons, d.via==="stream");
       if (RAW.frames % 10 === 1){
         rawStatus("<b>Растение на связи — непрерывный сигнал.</b> Частота "+d.freq+
           (CAL.ready()?(" · baseline "+CAL.baseline.toFixed(0)+" · шум ±"+CAL.noise.toFixed(1)+" · отклонение "+(S.devC||0).toFixed(2)):" · калибровка: не трогайте растение 3 с")+
