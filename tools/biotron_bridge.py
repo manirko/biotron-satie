@@ -79,11 +79,27 @@ def midi_send(names):
     return True
 
 
-def midi_relay_loop():
-    """Forward Biotron's own MIDI (notes, CC 90) to the page as a fallback.
+def decode_stream(data):
+    """plant-stream firmware mod frame (SysEx data without F0/F7) -> dict."""
+    if len(data) != 17 or list(data[:4]) != [0x7D, 0x42, 0x53, 0x01]:
+        return None
+    def g(i, n):
+        v = 0
+        for k in range(n):
+            v = (v << 7) | data[i + k]
+        return v
+    pads = data[16]
+    return {"src": "raw", "via": "stream", "seq": data[4], "status": data[5],
+            "freq": g(6, 3), "base": g(9, 3), "noise": g(12, 2), "light": g(14, 2),
+            "buttons": [1000 if pads & 1 else 0, 1000 if pads & 2 else 0, 1000 if pads & 4 else 0],
+            "muted": bool(pads & 8)}
 
-    Shipped firmware may not print its serial log; its MIDI always works.
-    Read-only: nothing is sent to the device here.
+
+def midi_relay_loop():
+    """Read every Biotron MIDI input (read-only, nothing is sent here).
+
+    - plant-stream firmware mod: SysEx frames on Port 2 -> raw frames;
+    - stock firmware: notes and CC 90 on Port 1 -> relayed to the page.
     """
     try:
         import mido
@@ -94,22 +110,34 @@ def midi_relay_loop():
         if not names:
             time.sleep(2)
             continue
+        ports = []
         try:
-            with mido.open_input(names[0]) as port:
-                status["midi_in"] = names[0]
-                last_seen = time.time()
-                while True:
-                    msg = port.poll()
-                    if msg is None:
-                        time.sleep(0.005)
-                        if time.time() - last_seen > 5 and names[0] not in mido.get_input_names():
-                            break
-                        continue
-                    last_seen = time.time()
-                    if msg.type in ("note_on", "note_off", "control_change"):
-                        broadcast({"src": "midi", "t": time.time(), "bytes": msg.bytes()})
+            ports = [mido.open_input(n) for n in names]
+            status["midi_in"] = names
+            while all(n in mido.get_input_names() for n in names):
+                got = False
+                for port in ports:
+                    for msg in port.iter_pending():
+                        got = True
+                        if msg.type == "sysex":
+                            frame = decode_stream(msg.data)
+                            if frame:
+                                frame["t"] = time.time()
+                                status["frames"] += 1
+                                status["mode"] = "stream"
+                                broadcast(frame)
+                        elif msg.type in ("note_on", "note_off", "control_change"):
+                            broadcast({"src": "midi", "t": time.time(), "bytes": msg.bytes()})
+                if not got:
+                    time.sleep(0.005)
         except (OSError, IOError):
             pass
+        finally:
+            for port in ports:
+                try:
+                    port.close()
+                except Exception:
+                    pass
         status["midi_in"] = None
         time.sleep(1)
 
