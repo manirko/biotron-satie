@@ -47,7 +47,7 @@ SYSEX = {
 
 clients = []
 clients_lock = threading.Lock()
-status = {"device": None, "mode": "waiting", "frames": 0, "midi": None, "midi_in": None}
+status = {"device": None, "mode": "waiting", "frames": 0, "midi": None, "midi_in": None, "stream": False}
 
 
 def broadcast(obj):
@@ -79,10 +79,33 @@ def midi_send(names):
     return True
 
 
-def midi_relay_loop():
-    """Forward Biotron's own MIDI (notes, CC 90) to the page as a fallback.
+def decode_stream(data):
+    """plant-stream mod frame (sysex data without F0/F7) -> raw frame, or None.
 
-    Shipped firmware may not print its serial log; its MIDI always works.
+    F0 7D 42 53 01 <seq> <status> <freq x3> <base x3> <noise x2> <light x2> <pads> F7
+    Mirrors mod_plant_stream_unpack() in biotron-firmware-mods MODS/plant-stream.
+    """
+    d = list(data)
+    if len(d) != 17 or d[:4] != [0x7D, 0x42, 0x53, 0x01] or any(b & 0x80 for b in d):
+        return None
+
+    def g(i, n):
+        v = 0
+        for b in d[i:i + n]:
+            v = (v << 7) | b
+        return v
+
+    pads = d[16]
+    return {"src": "raw", "via": "stream", "seq": d[4], "state": d[5],
+            "freq": g(6, 3), "base": g(9, 3), "noise": g(12, 2), "light": g(14, 2),
+            "buttons": [pads & 1, (pads >> 1) & 1, (pads >> 2) & 1], "muted": (pads >> 3) & 1}
+
+
+def midi_relay_loop():
+    """Forward Biotron's own MIDI to the page.
+
+    Port 1: notes and CC 90 (fallback when the serial log is silent).
+    Port 2: plant-stream mod frames (10 Hz raw sensor values), if that firmware is flashed.
     Read-only: nothing is sent to the device here.
     """
     try:
@@ -94,44 +117,39 @@ def midi_relay_loop():
         if not names:
             time.sleep(2)
             continue
+        ports = []
         try:
-            with mido.open_input(names[0]) as port:
-                status["midi_in"] = names[0]
-                last_seen = time.time()
-                while True:
-                    msg = port.poll()
-                    if msg is None:
-                        time.sleep(0.005)
-                        if time.time() - last_seen > 5 and names[0] not in mido.get_input_names():
-                            break
-                        continue
+            ports = [mido.open_input(n) for n in names]
+            status["midi_in"] = ", ".join(names)
+            last_seen = time.time()
+            while True:
+                got = False
+                for port in ports:
+                    for msg in port.iter_pending():
+                        got = True
+                        if msg.type in ("note_on", "note_off", "control_change"):
+                            broadcast({"src": "midi", "t": time.time(), "bytes": msg.bytes()})
+                        elif msg.type == "sysex":
+                            frame = decode_stream(msg.data)
+                            if frame:
+                                frame["t"] = time.time()
+                                status["frames"] += 1
+                                status["stream"] = True
+                                broadcast(frame)
+                if got:
                     last_seen = time.time()
-                    if msg.type in ("note_on", "note_off", "control_change"):
-                        broadcast({"src": "midi", "t": time.time(), "bytes": msg.bytes()})
+                    continue
+                time.sleep(0.005)
+                if time.time() - last_seen > 5 and not set(names) <= set(mido.get_input_names()):
+                    break
         except (OSError, IOError):
             pass
+        finally:
+            for port in ports:
+                port.close()
         status["midi_in"] = None
+        status["stream"] = False
         time.sleep(1)
-
-
-# ---------------- Serial ----------------
-def open_serial(path):
-    import termios
-    fd = os.open(path, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
-    attrs = termios.tcgetattr(fd)
-    attrs[0] = 0                                   # iflag raw
-    attrs[1] = 0                                   # oflag raw
-    attrs[2] = termios.CS8 | termios.CREAD | termios.CLOCAL
-    attrs[3] = 0                                   # lflag raw
-    attrs[4] = attrs[5] = termios.B115200
-    termios.tcsetattr(fd, termios.TCSANOW, attrs)
-    return fd
-
-
-def candidates(explicit):
-    if explicit:
-        return [explicit]
-    return sorted(glob.glob("/dev/cu.usbmodem*") + glob.glob("/dev/ttyACM*"))
 
 
 def parse(line):
