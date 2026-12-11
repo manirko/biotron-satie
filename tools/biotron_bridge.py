@@ -47,7 +47,7 @@ SYSEX = {
 
 clients = []
 clients_lock = threading.Lock()
-status = {"device": None, "mode": "waiting", "frames": 0, "midi": None}
+status = {"device": None, "mode": "waiting", "frames": 0, "midi": None, "midi_in": None}
 
 
 def broadcast(obj):
@@ -77,6 +77,41 @@ def midi_send(names):
             time.sleep(0.05)
     status["midi"] = outs[0]
     return True
+
+
+def midi_relay_loop():
+    """Forward Biotron's own MIDI (notes, CC 90) to the page as a fallback.
+
+    Shipped firmware may not print its serial log; its MIDI always works.
+    Read-only: nothing is sent to the device here.
+    """
+    try:
+        import mido
+    except ImportError:
+        return
+    while True:
+        names = [n for n in mido.get_input_names() if "biotron" in n.lower()]
+        if not names:
+            time.sleep(2)
+            continue
+        try:
+            with mido.open_input(names[0]) as port:
+                status["midi_in"] = names[0]
+                last_seen = time.time()
+                while True:
+                    msg = port.poll()
+                    if msg is None:
+                        time.sleep(0.005)
+                        if time.time() - last_seen > 5 and names[0] not in mido.get_input_names():
+                            break
+                        continue
+                    last_seen = time.time()
+                    if msg.type in ("note_on", "note_off", "control_change"):
+                        broadcast({"src": "midi", "t": time.time(), "bytes": msg.bytes()})
+        except (OSError, IOError):
+            pass
+        status["midi_in"] = None
+        time.sleep(1)
 
 
 # ---------------- Serial ----------------
@@ -244,6 +279,8 @@ def main():
 
     threading.Thread(target=demo_loop if args.demo else serial_loop,
                      args=() if args.demo else (args.port,), daemon=True).start()
+    if not args.demo:
+        threading.Thread(target=midi_relay_loop, daemon=True).start()
     if args.enable and not args.demo:
         print("raw mode:", midi_send(["logger_on", "test_on"]), status["midi"])
     srv = Server(("127.0.0.1", args.http), Handler)

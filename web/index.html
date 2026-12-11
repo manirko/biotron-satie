@@ -1184,6 +1184,14 @@
                             : "Мост запущен, Biotron по USB не найден. Подключите кабель.");
         return;
       }
+      if (d.src==="midi" && d.bytes){
+        // Прошивка без серийного лога: те же ноты и CC90 через мост (Web MIDI не нужен)
+        if (!M.input) { M.relay=true; try { onMidiMessage({data:new Uint8Array(d.bytes)}); } catch(e){} }
+        RAW.midiFrames=(RAW.midiFrames||0)+1;
+        if (RAW.midiFrames % 20 === 1 && !RAW.live())
+          rawStatus("<b>Растение на связи через MIDI</b> (ноты и CC90 через мост). Сырой сигнал прибор не прислал — плавнее будет с модом прошивки.");
+        return;
+      }
       if (!(d.freq>0)) return;
       RAW.freq=d.freq; RAW.at=performance.now(); RAW.frames++;
       if (d.src==="raw" && d.light!=null){
@@ -1644,7 +1652,7 @@
     }).join("<br>");
   }
   function midiStatus(html){ $("midiStatus").innerHTML=html; }
-  function midiLive(){ return !!M.input && (performance.now()-M.lastEvent < 5000); }
+  function midiLive(){ return (!!M.input || !!M.relay) && (performance.now()-M.lastEvent < 5000); }
   function midiActivityTarget(){
     var dev = clamp(Math.abs(M.cc90-63)/63,0,1);
     M.variability *= 0.94;

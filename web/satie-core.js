@@ -63,8 +63,10 @@
     }
     var d = Math.abs(f - this.baseline);
     var excess = Math.max(0, d - 2.5 * this.noise);
-    // log scale: a touch is ~50..100× the noise, a hand nearby ~3..10×
-    var dev = clamp(Math.log(1 + excess / this.noise) / Math.log(1 + 60), 0, 1);
+    // soft-saturating scale (same curve in C): a hand nearby is ~3..12× the
+    // noise (0.27..0.6), a touch ~40× and more (> 0.83)
+    var x = excess / this.noise;
+    var dev = x / (x + 8);
     // Baseline drift: only while the plant is calm for > 5 s, ~20 s time constant
     if (d < 2.5 * this.noise) {
       this.calm++;
