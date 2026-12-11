@@ -152,6 +152,25 @@ def midi_relay_loop():
         time.sleep(1)
 
 
+def open_serial(path):
+    import termios
+    fd = os.open(path, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+    attrs = termios.tcgetattr(fd)
+    attrs[0] = 0                                   # iflag raw
+    attrs[1] = 0                                   # oflag raw
+    attrs[2] = termios.CS8 | termios.CREAD | termios.CLOCAL
+    attrs[3] = 0                                   # lflag raw
+    attrs[4] = attrs[5] = termios.B115200
+    termios.tcsetattr(fd, termios.TCSANOW, attrs)
+    return fd
+
+
+def candidates(explicit):
+    if explicit:
+        return [explicit]
+    return sorted(glob.glob("/dev/cu.usbmodem*") + glob.glob("/dev/ttyACM*"))
+
+
 def parse(line):
     try:
         j = json.loads(line)
