@@ -1150,7 +1150,7 @@
     PAD.bright=b; PAD.delta = PAD.delta + (dl-PAD.delta)*0.3;
     PAD.cello.g.gain.setTargetAtTime(0.11*(1-b), t, 2);
     PAD.glass.g.gain.setTargetAtTime(0.09*b, t, 2);
-    var vol = (S.running && !S.muted) ? 0.05 + Math.min(1,PAD.delta*1.6)*0.25 : 0;
+    var vol = (S.running && !S.muted) ? 0.10 + Math.min(1,PAD.delta*1.6)*0.30 : 0;
     PAD.out.gain.setTargetAtTime(vol, t, 0.35);
   }
   function scheduleBirds(){
