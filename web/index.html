@@ -1314,7 +1314,7 @@
     // Непрерывное отклонение растения (не ступеньки нот): сырой сигнал
     // Biotron или мышь → Calibrator; CC90 — запасной путь.
     var devC = (live && !RAW.live()) ? clamp(Math.abs(M.cc90-63)/63,0,1) : CAL.feed(S.freq);
-    var touchNow = S.pressed || (RAW.live() && devC>0.82);
+    var touchNow = S.pressed || (RAW.live() && (CAL.rel>0.04 || devC>0.97));
     var mc = MAP.update(dt, devC, S.light/127, touchNow);
     S.devC = devC; S.mix = mc.mix; S.energy = mc.energy; S.evolve = mc.evolve;
 

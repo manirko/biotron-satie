@@ -43,6 +43,7 @@
   }
   Calibrator.prototype.reset = function () {
     this.buf = []; this.baseline = null; this.noise = 1; this.calm = 0; this.dev = 0;
+    this.span = 40; this.rel = 0;
     this.win = []; this.stable = 0;
   };
   Calibrator.prototype.ready = function () { return this.baseline !== null; };
@@ -56,7 +57,11 @@
         var med = s[s.length >> 1];
         var ad = s.map(function (v) { return Math.abs(v - med); }).sort(function (a, b) { return a - b; });
         this.baseline = med;
-        this.noise = Math.max(1, ad[ad.length >> 1] * 1.5);
+        // noise floor 0.02 % of baseline: the plant-stream firmware sends raw
+        // counts (~170 000, steps of 10), so a dead-still plant has MAD ~0.
+        // Lower quartile, not median: a 1 s twitch during calibration no
+        // longer inflates the noise 25× (seen live 11.12: 840 instead of 34)
+        this.noise = Math.max(1, ad[ad.length >> 2] * 2.5, med * 0.0002);
         this.buf = [];
       }
       return 0;
@@ -66,7 +71,15 @@
     // soft-saturating scale (same curve in C): a hand nearby is ~3..12× the
     // noise (0.27..0.6), a touch ~40× and more (> 0.83)
     var x = excess / this.noise;
-    var dev = x / (x + 8);
+    // Adaptive range (log curve): `span` is the largest recent excess in
+    // noise units (floor 40, decays back over ~60 s), so a touch hits 1.0 and
+    // an approaching hand still spreads over 0.2..0.8 whatever the units
+    // (serial log in Hz, or plant-stream raw counts where a touch is ~800×
+    // noise). Old fixed curve x/(x+8) saturated at a hand's distance.
+    if (x > this.span) this.span = x;
+    else this.span = Math.max(40, this.span - (this.span - 40) * 0.0017);
+    var dev = Math.min(1, Math.log(1 + x / 3) / Math.log(1 + this.span / 3));
+    this.rel = d / this.baseline;
     // Baseline drift: only while the plant is calm for > 5 s, ~20 s time constant
     if (d < 2.5 * this.noise) {
       this.calm++;
