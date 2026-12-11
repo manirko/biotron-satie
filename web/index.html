@@ -311,7 +311,7 @@
       <p class="tagline">музыка для растения… и руки, которая к нему тянется</p>
     </div>
     <div>
-      <p class="sub">Рука рядом с листом меняет частоту генератора Biotron. Калибровка задаёт baseline и шум, фибоначчи-пороги превращают отклонение в счётчик растения, а он двигает <b>Mix, Energy и Evolve</b> в генеративном Satie — тёплым модульным звуком в духе Mort Garson.</p>
+      <p class="sub">Рука рядом с листом меняет частоту генератора Biotron. Калибровка задаёт baseline и шум, непрерывное отклонение растения двигает <b>Mix, Energy и Evolve</b>, а партитура Satie звучит целиком: рука рядом выращивает соло в дуэт и трио, уходит — музыка снова прозрачна. Тёплый модульный звук в духе Mort Garson.</p>
       <p class="credits">Дизайн — <b>Plantasia, 1976</b> × <b>Dieter Rams</b><br>Звук — модульный Moog и тихая лента, без чиптюна и перегруза</p>
     </div>
   </header>
@@ -453,8 +453,8 @@
 
       <div class="module">
         <div class="mod-head"><span class="mod-num">04</span><span class="mod-title">Музыка</span>
-          <span class="mod-note">Satie · генеративно</span></div>
-        <label class="ctl" for="piece" style="margin-top:0;">Пьеса — гармоническая схема</label>
+          <span class="mod-note">Satie · партитура целиком</span></div>
+        <label class="ctl" for="piece" style="margin-top:0;">Пьеса — партитура</label>
         <select id="piece"></select>
         <label class="ctl">Настроение</label>
         <div class="moods" id="moods"></div>
@@ -470,9 +470,9 @@
         <div class="mod-head"><span class="mod-num">05</span><span class="mod-title">Кнопки Biotron</span>
           <span class="mod-note">ёмкостные · 300 мс</span></div>
         <div class="devbtns">
-          <button id="btnFinger">finger<small>листает пресеты → настроение</small></button>
+          <button id="btnFinger">finger<small>следующая пьеса</small></button>
           <button id="btnTop" aria-pressed="false">top<small>mute (в пресетах выключена)</small></button>
-          <button id="btnBottom">bottom<small>свободна → следующая пьеса</small></button>
+          <button id="btnBottom">bottom<small>следующее настроение</small></button>
         </div>
         <div class="btnrow">
           <button id="btnVel" aria-pressed="false">Velocity растения: случайная</button>
@@ -564,6 +564,9 @@
       <div>
         <div class="mod-head"><span class="mod-num">9.1</span><span class="mod-title">Подключение</span>
           <span class="mod-note">Web MIDI · без SysEx</span></div>
+        <button class="primary" id="btnRawOn" style="width:100%;margin-bottom:8px;">Сырой сигнал Biotron — плавно, без MIDI-нот</button>
+        <div class="btnrow" style="margin-top:0;"><button id="btnRawOff">Вернуть Biotron в обычный режим</button></div>
+        <p class="midi-status" id="rawStatus">Для непрерывного сигнала запустите мост: <code>./run.sh</code> и откройте <b>http://127.0.0.1:8765/</b>. Biotron шлёт частоту растения, свет и кнопки 10 раз в секунду; режим живёт в памяти устройства и сбрасывается переподключением.</p>
         <button class="primary" id="btnMidiConnect" style="width:100%;">Подключить MIDI-устройство</button>
         <label class="ctl">Вход — растение
           <select id="midiIn" aria-label="MIDI-вход"><option value="">— сначала подключите MIDI —</option></select>
@@ -679,10 +682,12 @@
   </section>
 
   <footer>
-    Симуляция честная по логике, синтетическая по сигналу: частоту здесь создаёт мышь, а не настоящий лист. Музыка — генеративная интерпретация гармонических схем Satie. Дизайн — по мотивам конверта Plantasia (1976), без копирования артворка; принципы — <a href="https://www.vitsoe.com/gb/about/good-design" target="_blank" rel="noopener">десять принципов Дитера Рамса (Vitsœ)</a>. Если контрольных нот после «Старта» не слышно — проверьте громкость устройства; индикатор уровня в модуле 03 покажет, идёт ли звук.
+    Без устройства частоту создаёт мышь; с мостом <code>./run.sh</code> — настоящий лист Biotron. Музыка — полные партитуры Satie (своя редукция изданий Mutopia и David Cooke; Gnossiennes — CC BY-SA 4.0: Knute Snortum, Frédéric Duperray), логика секций и Solo → Duet → Trio вдохновлена SATIE-1 от OCKM Studio (GPL-3.0). Дизайн — по мотивам конверта Plantasia (1976), без копирования артворка; принципы — <a href="https://www.vitsoe.com/gb/about/good-design" target="_blank" rel="noopener">десять принципов Дитера Рамса (Vitsœ)</a>. Если контрольных нот после «Старта» не слышно — проверьте громкость устройства; индикатор уровня в модуле 03 покажет, идёт ли звук.
   </footer>
 </div>
 
+<script src="pieces.js"></script>
+<script src="satie-core.js"></script>
 <script>
 
 (function(){
@@ -692,7 +697,7 @@
   var lerp = function(a,b,t){ return a + (b-a)*t; };
 
   /* ================= Данные: Satie ================= */
-  // Аккорд: [бас, ноты аккорда...] в MIDI. Схемы — по пьесам, мелодия генеративная.
+  // Аккорды — только для непрерывного голоса растения; музыка идёт по партитуре (satie-core.js, pieces.js).
   var PIECES = [
     {name:"Gymnopédie No. 1", tempo:63, beats:3, chords:[[43,59,62,66],[38,54,57,61],[43,59,62,66],[38,54,57,61]]},
     {name:"Gymnopédie No. 2", tempo:60, beats:3, chords:[[48,55,59,64],[43,50,55,59],[45,52,57,60],[41,48,53,57]]},
@@ -1104,73 +1109,128 @@
     var p = PIECES[S.piece];
     return p.chords[S.bar % p.chords.length];
   }
-  function scheduleStep(step, time){
-    var p = PIECES[S.piece], mood = MOODS[S.mood];
-    var chord = currentChord(), bass = chord[0], notes = chord.slice(1);
-    var voicing = notes.slice();
-    for (var r=0;r<S.variation%3;r++){ voicing.push(voicing.shift()+12); }
-    var beatDur = 60/(p.tempo*mood.tempo), barDur = beatDur*p.beats;
-    var bright = 0.35 + mood.bright*0.65;
-
-    if (step===0){
-      if (S.mix>0.06) bassNote(bass, time, barDur*0.98, 0.20+0.14*S.mix, bright*0.6);
-      if (S.mix>0.16) padChord(voicing, time, barDur*1.04, 0.022+0.032*S.mix);
-      if (S.mix>0.55) softKick(time, 0.035+0.035*S.energy);
-      if (S.mix>0.45 && S.evolve>0.35) bassNote(bass+12, time+beatDur, beatDur*1.7, 0.09, bright*0.7);
-      updateEventLog();
-    }
-    // Мягкая щётка на слабую долю — только когда растение активно
-    if (step===2 && S.energy>0.42 && S.mix>0.4) brush(time, 0.008+0.013*S.energy);
-    if (step===p.beats*2-2 && S.energy>0.68 && Math.random()<0.5) brush(time+beatDur*0.5, 0.007);
-
-    // Лид-флейта на восьмых: плотность от Energy, глиссандо между соседними нотами
-    var density = clamp(0.10 + S.energy*0.60 + mood.density + S.evolve*0.14, 0.04, 0.90);
-    var isBeat = (step%2===0);
-    if (S.mix>0.28 && Math.random() < density*(isBeat?1:0.5)){
-      var pool = voicing.concat(notes.map(function(n){return n+12;}));
-      var idx = Math.floor(Math.pow(Math.random(),1.4)*pool.length);
-      var m = pool[idx] + 12 + (S.energy>0.72 && Math.random()<0.3 ? 12 : 0);
-      var vel = 0.058 + Math.random()*0.058 + S.energy*0.034;
-      leadNote(m, time, beatDur*(2.0+Math.random()*2.2), vel, bright);
-      if (S.evolve>0.55 && Math.random()<0.3){
-        leadNote(m + (Math.random()<0.5?2:-2), time+beatDur*0.5, beatDur*1.8, vel*0.6, bright);
+  /* Движок satie-core: партитура целиком, Solo → Duet → Trio на тактовых
+     чертах, обработка меняется только на границе секции (8 тактов). */
+  var ENG = new SatieCore.Engine(SATIE_PIECES, {piece:0, seed:((Date.now()>>>4)&0xffff)||1});
+  var CAL = new SatieCore.Calibrator(), MAP = new SatieCore.Mapper();
+  var nextTickTime=0;
+  function engineSecPerTick(){ return ENG.msPerTick(MOODS[S.mood].tempo)/1000; }
+  function playEngineEvent(e, time, spt){
+    var bright = 0.35 + MOODS[S.mood].bright*0.65;
+    var dur = Math.max(0.09, e.len*spt*0.98);
+    if (e.voice==="lead") leadNote(e.note, time, dur*1.06, 0.045 + e.vel/127*0.11, bright);
+    else if (e.voice==="bass") bassNote(e.note, time, dur, 0.08 + e.vel/127*0.26, bright*0.6);
+    else modularVoice(e.note, time, dur, 0.010 + e.vel/127*0.05, "inner", bright);
+  }
+  function syncEngineState(){
+    var st=ENG.state();
+    S.bar=st.bar; S.sectionBar=st.barInSection; S.sectionBars=st.sectionBars;
+    S.variation=st.variation; S.variationName=st.variationName; S.layerName=st.layerName;
+    updateEventLog();
+  }
+  function schedulerTick(){
+    var spt = engineSecPerTick();
+    // Вкладку притормозили: пропущенное не догоняем залпом нот в прошлом.
+    if (nextTickTime < AC.currentTime - 0.30) nextTickTime = AC.currentTime + 0.06;
+    ENG.set({mix:S.mix, energy:S.energy, evolve:S.evolve, hold:S.holdSection});
+    var guard=0, p=ENG.piece;
+    while (nextTickTime < AC.currentTime + 0.18 && guard++ < 240){
+      var pos=ENG.pos, evs=ENG.advance(1);
+      for (var i=0;i<evs.length;i++) playEngineEvent(evs[i], nextTickTime + evs[i].tick*spt, spt);
+      if (pos % p.bar === 0){
+        if (ENG.layer===2 && S.energy>0.6) softKick(nextTickTime, 0.025+0.03*S.energy);
+        syncEngineState();
       }
-    }
-    // Внутренняя партия вместо арпеджио: редкие тёплые подголоски, не 8-бит
-    if (S.mix>0.62 && step%4===3 && Math.random()<0.5){
-      var inner = voicing[Math.floor(Math.random()*voicing.length)] + 12;
-      modularVoice(inner, time, beatDur*2.4, 0.032, "inner", bright);
+      if (ENG.layer>=1 && S.energy>0.55 && pos % p.bar === ENG.tpq) brush(nextTickTime, 0.006+0.010*S.energy);
+      nextTickTime += spt;
     }
   }
-  
-  function schedulerTick(){
-    var p = PIECES[S.piece], mood = MOODS[S.mood];
-    var stepDur = (60/(p.tempo*mood.tempo))/2; // восьмая
-    // Вкладку притормозили (фон, заморозка): пропущенные шаги не догоняем
-    // залпом нот в прошлом, а просто продолжаем с текущего момента.
-    if (nextStepTime < AC.currentTime - 0.30) nextStepTime = AC.currentTime + 0.06;
-    var guard = 0;
-    while (nextStepTime < AC.currentTime + 0.16 && guard++ < 32){
-      scheduleStep(stepInBar, nextStepTime);
-      nextStepTime += stepDur;
-      stepInBar++;
-      if (stepInBar >= p.beats*2){
-        stepInBar=0; S.bar++; S.sectionBar++;
-        if (S.sectionBar>=8){
-          S.sectionBar=0;
-          // Касание листа держит секцию так же, как кнопка «Держать секцию»
-          if (!S.holdSection && !S.pressed) S.variation=(S.variation+1)%4;
-        }
+
+  /* ===== Сырой сигнал Biotron через мост tools/biotron_bridge.py =====
+     Частота генератора растения, АЦП света и три кнопки 10 раз в секунду —
+     непрерывно, без ступенек MIDI-нот. Чтение ничего не шлёт на устройство;
+     включение сырого режима — только по кнопке. */
+  var RAW = { freq:0, at:0, es:null, frames:0, lightMin:1e9, lightMax:-1e9, lightS:null,
+    btnBase:[null,null,null], btnHits:[0,0,0], btnAt:[0,0,0], btnDown:[false,false,false],
+    live:function(){ return this.at>0 && (performance.now()-this.at) < 1500; } };
+  function rawBase(){ return (location.port==="8765") ? "" : "http://127.0.0.1:8765"; }
+  function rawStatus(html){ var el=$("rawStatus"); if (el) el.innerHTML=html; }
+  function rawButtons(vals){
+    var acts=[function(){ changePiece(S.piece+1); }, function(){ setMood((S.mood+1)%MOODS.length); },
+              function(){ setMuted(!S.muted); }];
+    for (var i=0;i<3;i++){
+      var v=+vals[i]||0;
+      if (RAW.btnBase[i]===null) RAW.btnBase[i]=v;
+      // базовая линия ёмкости медленно ползёт вниз к минимуму и чуть вверх
+      RAW.btnBase[i] = v < RAW.btnBase[i] ? v : RAW.btnBase[i] + (v-RAW.btnBase[i])*0.002;
+      var pressed = v > RAW.btnBase[i]*1.8 + 40;
+      RAW.btnHits[i] = pressed ? RAW.btnHits[i]+1 : 0;
+      var now=performance.now();
+      if (RAW.btnHits[i]===2 && !RAW.btnDown[i] && now-RAW.btnAt[i] > 600){
+        RAW.btnDown[i]=true; RAW.btnAt[i]=now; acts[i]();
       }
+      if (!pressed) RAW.btnDown[i]=false;
     }
+  }
+  function rawListen(){
+    if (RAW.es) return;
+    try { RAW.es = new EventSource(rawBase()+"/events"); }
+    catch(e){ rawStatus("Мост не запущен. В Терминале: <code>./run.sh</code>"); return; }
+    RAW.es.onerror=function(){ if (!RAW.live()) rawStatus("Мост не отвечает. Запустите <code>./run.sh</code> и откройте <b>http://127.0.0.1:8765/</b>."); };
+    RAW.es.onmessage=function(ev){
+      var d; try{ d=JSON.parse(ev.data); }catch(e){ return; }
+      if (d.src==="status"){
+        rawStatus(d.device ? ("Мост видит <b>"+d.device+"</b>"+(d.mode==="log"?" — идёт обычный лог; нажмите «Сырой сигнал», чтобы получить свет и кнопки.":d.mode==="connected-silent"?" — устройство молчит: нажмите «Сырой сигнал».":"."))
+                            : "Мост запущен, Biotron по USB не найден. Подключите кабель.");
+        return;
+      }
+      if (!(d.freq>0)) return;
+      RAW.freq=d.freq; RAW.at=performance.now(); RAW.frames++;
+      if (d.src==="raw" && d.light!=null){
+        RAW.lightMin=Math.min(RAW.lightMin,d.light); RAW.lightMax=Math.max(RAW.lightMax,d.light);
+        var span=Math.max(300, RAW.lightMax-RAW.lightMin);
+        var v=clamp((d.light-RAW.lightMin)/span,0,1)*127;
+        RAW.lightS = RAW.lightS===null ? v : RAW.lightS + (v-RAW.lightS)*0.25;
+        if (Math.abs(RAW.lightS - S.light) >= 1) setLight(RAW.lightS);
+      }
+      if (d.src==="raw" && d.buttons) rawButtons(d.buttons);
+      if (RAW.frames % 10 === 1){
+        rawStatus("<b>Растение на связи — непрерывный сигнал.</b> Частота "+d.freq+
+          (CAL.ready()?(" · baseline "+CAL.baseline.toFixed(0)+" · шум ±"+CAL.noise.toFixed(1)+" · отклонение "+(S.devC||0).toFixed(2)):" · калибровка: не трогайте растение 3 с")+
+          (d.src==="raw"?" · свет "+d.light:" · обычный лог (без света и кнопок)"));
+      }
+    };
+  }
+  function rawMode(on){
+    fetch(rawBase()+"/raw/"+(on?"on":"off"), {method:"POST"}).then(function(r){ return r.json(); }).then(function(j){
+      if (j.ok){ rawStatus(on?"Сырой режим включён через мост ("+j.midi+"). Через 3 с калибровка закончится сама.":"Biotron вернулся в обычный режим."); CAL.reset(); return; }
+      // Моста без mido: шлём те же SysEx через Web MIDI (Brave/Chrome спросит разрешение)
+      if (!navigator.requestMIDIAccess){ rawStatus("Нужен <code>pip3 install mido python-rtmidi</code> или браузер с Web MIDI."); return; }
+      navigator.requestMIDIAccess({sysex:true}).then(function(acc){
+        var out=null; acc.outputs.forEach(function(o){ if (!out && /biotron/i.test(o.name)) out=o; });
+        if (!out){ rawStatus("Web MIDI не видит выход Biotron."); return; }
+        var seq = on ? [[0xF0,0x0B,0x14,0x0D,0x03,0xF7],[0xF0,0x0B,0x14,0x0D,0x00,0xF7]]
+                     : [[0xF0,0x0B,0x14,0x0D,0x02,0xF7],[0xF0,0x0B,0x14,0x0D,0x04,0xF7]];
+        seq.forEach(function(b,i){ out.send(b, performance.now()+i*60); });
+        CAL.reset();
+        rawStatus(on?"Сырой режим включён через Web MIDI ("+out.name+").":"Biotron вернулся в обычный режим.");
+      }, function(){ rawStatus("Браузер не дал доступ к MIDI SysEx."); });
+    }).catch(function(){ rawStatus("Мост не запущен. В Терминале: <code>./run.sh</code>"); });
+  }
+  window.BS = {RAW:RAW, ENG:ENG, CAL:CAL, MAP:MAP, S:S};   // отладочный слой
+  function changePiece(i){
+    S.piece=((i%PIECES.length)+PIECES.length)%PIECES.length;
+    var sel=$("piece"); if (sel) sel.value=S.piece;
+    ENG.setPiece(S.piece); syncEngineState();
+    if (typeof midiAllNotesOff==="function") midiAllNotesOff("смена пьесы");
   }
   function startMusic(){
     if (!AC) return;
-    S.bar=0; S.sectionBar=0; stepInBar=0;
-    nextStepTime = AC.currentTime + 0.08;
+    ENG.setPiece(S.piece);
+    nextTickTime = AC.currentTime + 0.08;
     scheduleBirds();
     if (schedTimer) clearInterval(schedTimer);
-    schedTimer = setInterval(schedulerTick, 27);
+    schedTimer = setInterval(schedulerTick, 25);
   }
   function stopMusic(){ if (schedTimer){ clearInterval(schedTimer); schedTimer=null; } stopBirds(); }
 
@@ -1202,7 +1262,7 @@
     if (S.pressed) target = 1;
     S.proxSmooth = lerp(S.proxSmooth, target, S.pressed?0.55:0.34);
 
-    S.freq = synthFreq(dt);
+    S.freq = RAW.live() ? RAW.freq : synthFreq(dt);
 
     if (S.calibrating){
       S.calSamples.push(S.freq);
@@ -1243,14 +1303,15 @@
     else S.stillness=clamp(S.stillness-dt*0.30,0,1);
 
     // Отображение в параметры Satie
-    var mixT = clamp(0.24 + S.activity*0.55 + S.touch*0.30 - S.stillness*0.16, 0.14, 1);
-    var energyT = clamp(0.14 + S.counter/8*0.62 + S.activity*0.34 - S.stillness*0.22, 0.05, 1);
-    S.mix = lerp(S.mix, mixT, 0.10);
-    S.energy = lerp(S.energy, energyT, 0.12);
-    S.evolve = clamp(S.evolve + (S.activity*0.020 - S.stillness*0.006), 0.05, 1);
+    // Непрерывное отклонение растения (не ступеньки нот): сырой сигнал
+    // Biotron или мышь → Calibrator; CC90 — запасной путь.
+    var devC = (live && !RAW.live()) ? clamp(Math.abs(M.cc90-63)/63,0,1) : CAL.feed(S.freq);
+    var touchNow = S.pressed || (RAW.live() && devC>0.82);
+    var mc = MAP.update(dt, devC, S.light/127, touchNow);
+    S.devC = devC; S.mix = mc.mix; S.energy = mc.energy; S.evolve = mc.evolve;
 
     // Нота растения при пересечении порога (MIDI канал 2)
-    if (S.running && !S.calibrating && S.counter!==prev && S.counter>0 && !(typeof midiLive==="function" && midiLive())){
+    if (S.running && !S.calibrating && S.counter!==prev && S.counter>0 && !RAW.live() && !(typeof midiLive==="function" && midiLive())){
       var chord = currentChord(), notes=chord.slice(1);
       var m = notes[(S.counter-1)%notes.length] + 12 + (S.counter>5?12:0);
       S.lastPlantNote=m;
@@ -1290,7 +1351,7 @@
   var CAL_FAST_MS=1400, CAL_LONG_MS=10000;
   function startCalibration(thenMusic){
     if (S.calTimer){ clearTimeout(S.calTimer); S.calTimer=null; }
-    S.calibrating=true; S.calSamples=[];
+    S.calibrating=true; S.calSamples=[]; CAL.reset(); MAP.reset();
     S.calDurationMs = S.calLong ? CAL_LONG_MS : CAL_FAST_MS;
     S.calStartedAt = performance.now();
     $("calbar").classList.add("on");
@@ -1340,7 +1401,7 @@
   function updateEventLog(){
     var p=PIECES[S.piece];
     var plant = S.lastPlantNote ? (" · растение ch2: <b>"+noteName(S.lastPlantNote)+"</b> vel "+S.lastVel) : "";
-    $("eventlog").innerHTML = "«"+p.name+"» · секция вар. "+(S.variation+1)+" · такт "+(S.sectionBar+1)+"/8"+
+    $("eventlog").innerHTML = "«"+p.name+"» · "+(S.layerName||"Solo")+" · секция: "+(S.variationName||"score")+" · такт "+(S.sectionBar+1)+"/"+(S.sectionBars||8)+
       (S.holdSection?" · <b>секция удерживается</b>":"")+" · свет ch3: "+S.light+plant;
   }
   // Полоски счётчика
@@ -1451,8 +1512,7 @@
     pieceSel.appendChild(o);
   });
   pieceSel.addEventListener("change",function(){
-    S.piece=parseInt(pieceSel.value,10); S.bar=0; S.sectionBar=0; updateEventLog();
-    if (typeof midiAllNotesOff==="function") midiAllNotesOff("смена пьесы");
+    changePiece(parseInt(pieceSel.value,10));
   });
   var moodsEl=$("moods"), moodBtns=[];
   MOODS.forEach(function(m,i){
@@ -1519,15 +1579,17 @@
       ? "Фон включён: шипение ленты, шуршание листьев и редкие далёкие птицы — тихо, под музыкой."
       : "Фон выключен: чистая музыка без ленты, листьев и птиц.");
   });
-  $("btnFinger").addEventListener("click",function(){ setMood((S.mood+1)%MOODS.length); });
+
+  $("btnRawOn").addEventListener("click",function(){ rawListen(); rawMode(true); });
+  $("btnRawOff").addEventListener("click",function(){ rawMode(false); });
+  if (location.port==="8765") rawListen();
+  $("btnFinger").addEventListener("click",function(){ changePiece(S.piece+1); });
   $("btnTop").addEventListener("click",function(){
     setMuted(!S.muted);
     setStatus(S.muted?"Mute включён (кнопка top) — звук гаснет сразу, включая хвост реверба. В заводских пресетах она выключена — здесь мы её включили вручную.":"Mute выключен.");
   });
   $("btnBottom").addEventListener("click",function(){
-    S.piece=(S.piece+1)%PIECES.length; pieceSel.value=S.piece;
-    S.bar=0; S.sectionBar=0; updateEventLog();
-    if (typeof midiAllNotesOff==="function") midiAllNotesOff("смена пьесы");
+    setMood((S.mood+1)%MOODS.length);
   });
   $("btnVel").addEventListener("click",function(){
     S.velFixed=!S.velFixed;
