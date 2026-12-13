@@ -15,12 +15,33 @@ Move the mouse or a finger near the plant. Closer and livelier movement
 raises Mix and Energy: the Gymnopédie grows a bass and a third voice.
 Move away and it becomes solo again. Click the plant to hold a section.
 
+## Run it with a real Biotron (Mac)
+
+```sh
+git clone https://github.com/manirko/biotron-satie && cd biotron-satie
+./run.sh            # Biotron on USB; opens http://127.0.0.1:8765/ in Brave
+./run.sh --demo     # no device: a synthetic plant
+```
+
+Press **Старт**, then **Сырой сигнал Biotron**. The page now reads the
+plant's raw generator frequency, the light sensor and the three buttons
+ten times a second over USB serial — continuous, not stepped MIDI notes.
+For the first 3 seconds do not touch the plant (calibration). The switch
+lives in the Biotron's RAM only (no flash write); **Вернуть Biotron в
+обычный режим** or unplugging restores normal behaviour. Buttons on the
+device: finger = next piece, bottom = next mood, top = mute.
+
 ## What is in this repository
 
 | Path | Contents |
 | --- | --- |
-| `web/index.html` | Self-contained web simulation, no build step. Open it locally. |
-| `data/pieces.json` | Note data for ten Satie pieces: melody, bass and inner voice on a sixteenth-note grid. |
+| `web/index.html` | Web simulation, no build step (with `pieces.js` and `satie-core.js`). |
+| `web/satie-core.js` | Pure music engine (no DOM/WebAudio), port-ready for RP2040: calibrator with baseline drift, mapper, score engine. |
+| `web/pieces.js`, `data/pieces.json` | Our own reduction of ten Satie scores: lead, bass, inner with real lengths and metre. |
+| `data/sources/`, `data/SOURCES.md` | Original MIDI editions, hashes and licences. |
+| `tools/build_pieces.py` | Rebuilds the score data from `data/sources/`. |
+| `tools/biotron_bridge.py`, `run.sh` | Local bridge: Biotron USB serial → page (stdlib Python), serves `web/`. |
+| `tests/engine.test.js` | Host tests: Solo → Duet → Trio and back, full score, no stuck notes (`node tests/engine.test.js`). |
 | `docs/HANDOFF.md` | Project state, decisions already taken, and the order of work. Start here. |
 | `docs/claude-brief.md` | The original brief: goal, MIDI compromises, plant mapping, acceptance criteria. |
 | `docs/biotron-research.md` | Deep research into the Biotron firmware from its source code. |
@@ -82,22 +103,20 @@ so anyone can reproduce, port or fork it.
 
 ## Status
 
-- Web simulation works as a public page (link above). Note: `web/index.html`
-  is the earlier standalone build and does not yet include the Plantasia ×
-  Rams redesign, the VHS/birds sound, or the Web MIDI module described
-  above — sync it from the public page before treating this repository as
-  the canonical source.
-- Virtual test stand (headless Chromium, fake Web MIDI port): 59/59 checks —
-  calibration about 1.5 s, test notes and solo/dense levels measured without
-  clipping, hand proximity, stillness, mute/stop silence, MIDI in/out,
-  SysEx only after confirmation, mobile layout without overflow.
-- Not yet verified: a real Biotron over USB, timbre and birds by ear,
-  iPhone Safari audio.
-- Firmware port starts only after the simulation sounds convincing by ear.
+- The page plays the full score through `satie-core.js` (earlier builds
+  looped four chords with a random lead; that is gone). Evolve changes the
+  treatment only at section lines; Evolve 0 plays every lead note untouched.
+- Host tests: 10/10 (`node tests/engine.test.js`). Headless browser run with
+  `./run.sh --demo`: calm → Solo, hand → Duet in ~5 s → Trio, hand away →
+  Duet → Solo and the clean score, no page errors.
+- Not yet verified: a real Biotron in raw mode (button thresholds are
+  adaptive guesses until measured), timbre by ear, iPhone Safari audio.
+- Firmware: planned as a mod in the Biotron firmware mod system
+  (`MODS/<name>/`), same engine logic in C.
 
 ## Licence
 
-Code and documentation in this repository: MIT, see `LICENSE`.
-Satie compositions: public domain. Gnossiennes score-edition data:
-CC BY-SA 4.0, attributed in `LICENSE`. SATIE-1 and Biotron firmware remain
-under their own licences and are referenced, not vendored here.
+GPL-3.0-only, the same licence as SATIE-1 and the Biotron firmware — see
+`LICENSE` and `NOTICE.md`. Satie's compositions are public domain; score
+editions and their licences (public domain, CC BY-SA 4.0 for the
+Gnossiennes) are listed in `data/SOURCES.md`.
